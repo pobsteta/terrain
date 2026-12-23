@@ -1,5 +1,7 @@
 # terrain
 
+![Méthode](https://img.shields.io/badge/m%C3%A9thode-Imp%C3%A9ratrice-8d6e63)
+
 Bibliothèques communes des applications de terrain de la plateforme Néméton — Marculus
 (martelage), Groma (placettes), [Surculus](https://github.com/pobsteta/surculus) (travaux et
 plantations) — qui partagent le même matériel : smartphone, récepteur GNSS en Bluetooth
