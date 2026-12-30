@@ -15,3 +15,11 @@ tasks.register<Exec>("test") {
     description = "Teste scripts/verifier-tag.sh (format vAAAA.M.N des tags)."
     commandLine("bash", "scripts/verifier-tag-test.sh")
 }
+
+// Version du dépôt (mission 401) : VERSION, CHANGELOG.md et la décision de publier.
+val testVersion = tasks.register<Exec>("testVersion") {
+    group = "verification"
+    description = "Teste scripts/version.sh."
+    commandLine("bash", "scripts/version-test.sh")
+}
+tasks.named("test") { dependsOn(testVersion) }

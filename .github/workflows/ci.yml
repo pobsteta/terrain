@@ -12,6 +12,8 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      etat: ${{ steps.version.outputs.etat }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,6 +31,19 @@ jobs:
       - name: Le tag suit la notation vAAAA.M.N
         if: startsWith(github.ref, 'refs/tags/v')
         run: scripts/verifier-tag.sh "$GITHUB_REF_NAME"
+      # Mission 401 : VERSION vaut AAAA.M.N (égale à la tête de CHANGELOG.md) ou AAAA.M.N.9000.
+      - name: La version et le journal des versions concordent
+        id: version
+        run: |
+          etat=$(scripts/version.sh controle)
+          echo "etat=$etat" >> "$GITHUB_OUTPUT"
+      - name: Le tag est la version écrite dans le commit
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if [ "$GITHUB_REF_NAME" != "v$(cat VERSION)" ]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à VERSION ($(cat VERSION))."
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,7 +69,53 @@ jobs:
           intrus=$(printf '%s\n' "$contenu" | grep -v -e '^META-INF/' -e '^fr/$' -e '^fr/nemeton/' || true)
           if [ -n "$intrus" ]; then echo "::error::classes hors de fr/nemeton dans le jar : $intrus"; exit 1; fi
 
-  # Tests verts sur un tag : release GitHub avec notes générées ; sans effet si elle existe déjà.
+  # Mission 401 : version stable sur main et tests verts → tag puis release, une seule fois.
+  # Un tag posé par GITHUB_TOKEN ne relance pas la CI : la release est créée ici.
+  publier:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.etat == 'stable'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publication
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      # La construction de JitPack (jitpack.yml), avant de poser le tag.
+      - name: Construire avant de publier
+        run: VERSION="v$(cat VERSION)" ./gradlew publishToMavenLocal -x test
+      # L'état du tag est relu ici, après la construction, juste avant de publier.
+      - name: Poser le tag et créer la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(cat VERSION)"
+          refs=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          sha_tag=$(printf '%s\n' "$refs" | awk 'NF { s = $1 } END { print s ? s : "-" }')
+          if gh release view "$tag" >/dev/null 2>&1; then release=oui; else release=non; fi
+          decision=$(scripts/version.sh decision "$GITHUB_SHA" "$sha_tag" "$release")
+          echo "$tag : $decision" | tee -a "$GITHUB_STEP_SUMMARY"
+          case "$decision" in
+            publier)
+              scripts/verifier-tag.sh "$tag"
+              git tag "$tag" "$GITHUB_SHA"
+              git push origin "refs/tags/$tag"
+              gh release create "$tag" --generate-notes --verify-tag
+              ;;
+            release) gh release create "$tag" --generate-notes --verify-tag ;;
+            avertir) echo "::warning::Le tag $tag désigne un autre commit ($sha_tag) et n'a pas de release : rien n'est publié." ;;
+          esac
+
+  # Tag posé à la main (secours), tests verts : release GitHub avec notes générées ; sans effet si elle existe déjà.
   release:
     needs: test
     if: startsWith(github.ref, 'refs/tags/v')
