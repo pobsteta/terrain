@@ -201,16 +201,24 @@ Le style est celui de Marculus ; on change dans cet ordre, jamais dans l'autre.
    ou `BoutonsTerrain.kt` ; les tests (`StyleMarculusTest`, `FormesTerrainTest`, `TypoTerrainTest`,
    `BoutonsTerrainTest`) comparent au référentiel et échouent s'ils divergent.
 4. `python3 -I terrain-style/generation/nuancier.py`, puis `./gradlew test`.
-5. PR vers `main` (jamais de push direct), CI verte, relecture, puis **Pascal pose le tag**
-   `vAAAA.M.N` (voir « Publier une version »).
+5. PR vers `main` (jamais de push direct), CI verte, relecture, puis, quand Pascal le décide,
+   une PR de version (voir « Publier une version »).
 
 `reussi` et `alerte` ne viennent pas de Marculus : les changer demande une décision de Pascal et une
 note datée de l'ADR 0002.
 
 ### Publier une version
 
-Pascal pose le tag `vAAAA.M.N` **sur un commit de `main`** ; la CI rejoue les tests sur le tag et
-échoue si le commit n'est pas sur `main` (ADR 0003). JitPack construit à la première demande,
+La version est écrite dans un seul fichier, `VERSION`. Entre deux versions il vaut
+`AAAA.M.N.9000` (N : la dernière publiée) et **une fusion ne publie rien**.
+
+1. Quand Pascal le décide : une PR pose `AAAA.M.N` dans `VERSION` (N = dernier tag du mois + 1,
+   ou 1) et l'entrée `## vAAAA.M.N` en tête de `CHANGELOG.md` ; la CI échoue si les deux diffèrent.
+2. Sa fusion suffit : après les tests verts sur `main`, la CI construit, pose le tag et crée la
+   release, une seule fois (`scripts/version.sh`).
+3. Une PR ramène ensuite `VERSION` à `AAAA.M.N.9000`, avec `## Non publié` dans le journal.
+
+Un tag posé à la main reste contrôlé : sur `main` (ADR 0003) et égal à `v` + `VERSION`. Un tag refusé par la CI est à supprimer : JitPack pourrait le construire. JitPack construit à la première demande,
 sans les tests. Une application qui épingle par sécurité utilise le **SHA court** de ce commit
 comme version (`com.github.pobsteta.terrain:terrain-style:<sha court>`), compte ses 7 jours
 depuis la première construction JitPack (après quoi l'artefact est immuable) et fige la somme
@@ -221,7 +229,8 @@ en tête** (`v2026.1.1`, jamais `v2026.01.1`), numéro de la version dans le moi
 mois). Même convention que `nemeton` (« Consignes de release pour ce projet » de son `CLAUDE.md`,
 https://github.com/pobsteta/nemeton). La CI (`scripts/verifier-tag.sh`, testé par `./gradlew test`)
 refuse un tag hors format, ou dont l'année et le mois ne sont ni ceux du commit taggé ni ceux du
-jour ; après les tests, elle crée la release GitHub du tag (notes générées). **v0.7.1 est la
+jour ; la release GitHub reprend l'entrée de tête de `CHANGELOG.md`, suivie des notes générées
+par `publier`. **v0.7.1 est la
 dernière version 0.x** ; la suivante est **v2026.11.1** (2026.11.1 > 0.7.1 dans l'ordre de Gradle).
 Les tags `v0.x` restent servis par JitPack. *Note du 2026-11-20 :* la v0.8.0 annoncée pour la
 mission 030 n'a jamais été posée ; son contenu paraît dans la v2026.11.1.

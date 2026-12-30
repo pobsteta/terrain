@@ -63,6 +63,11 @@ v0.7.1 est la dernière version 0.x, la suivante est v2026.11.1. La CI contrôle
 mois du tag (`scripts/verifier-tag.sh`) après le contrôle ci-dessus, qui reste, puis crée la
 release GitHub. Rien n'est retagué.
 
+*Note du 2026-12-30 (mission 401) :* le tag n'est plus posé à la main. La version est écrite dans
+`VERSION` ; fusionner sur `main` une version stable la publie après CI verte (tag et release),
+`AAAA.M.N.9000` ne publie rien. La décision de publier reste celle de Pascal : c'est la fusion de
+la PR de version. Voir `README.md` § « Publier une version ».
+
 ## Sources
 
 - JitPack, documentation (construction à la demande, immutabilité après 7 jours, SHA

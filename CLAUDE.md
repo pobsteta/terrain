@@ -78,8 +78,9 @@ Règles de test propres au projet :
   (publication par tag via JitPack).
 - **Versions calendaires `vAAAA.M.N`** (mois sans zéro en tête, N repart à 1 chaque mois) depuis
   le 2026-11-20, comme `nemeton` (§ « Consignes de release pour ce projet » de son `CLAUDE.md`) ;
-  v0.7.1 est la dernière 0.x, la suivante est v2026.11.1. La CI refuse un tag hors format
-  (`scripts/verifier-tag.sh`). Détail : `README.md` § « Publier une version ».
+  v0.7.1 est la dernière 0.x, la suivante est v2026.11.1. La version est écrite dans `VERSION`
+  (`AAAA.M.N.9000` entre deux versions) ; une fusion ne publie rien tant qu'elle porte 9000. La CI
+  refuse un tag hors format (`scripts/verifier-tag.sh`). Détail : `README.md` § « Publier une version ».
 
 ## Règles techniques communes
 
