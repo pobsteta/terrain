@@ -99,6 +99,8 @@ jobs:
         run: |
           set -euo pipefail
           tag="v$(cat VERSION)"
+          git fetch -q --tags origin
+          scripts/version.sh notes > "$RUNNER_TEMP/notes.md"
           refs=$(git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}")
           sha_tag=$(printf '%s\n' "$refs" | awk 'NF { s = $1 } END { print s ? s : "-" }')
           if gh release view "$tag" >/dev/null 2>&1; then release=oui; else release=non; fi
@@ -109,9 +111,9 @@ jobs:
               scripts/verifier-tag.sh "$tag"
               git tag "$tag" "$GITHUB_SHA"
               git push origin "refs/tags/$tag"
-              gh release create "$tag" --generate-notes --verify-tag
+              gh release create "$tag" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --verify-tag
               ;;
-            release) gh release create "$tag" --generate-notes --verify-tag ;;
+            release) gh release create "$tag" --notes-file "$RUNNER_TEMP/notes.md" --generate-notes --verify-tag ;;
             avertir) echo "::warning::Le tag $tag désigne un autre commit ($sha_tag) et n'a pas de release : rien n'est publié." ;;
           esac
 

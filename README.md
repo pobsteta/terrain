@@ -218,7 +218,7 @@ La version est écrite dans un seul fichier, `VERSION`. Entre deux versions il v
    release, une seule fois (`scripts/version.sh`).
 3. Une PR ramène ensuite `VERSION` à `AAAA.M.N.9000`, avec `## Non publié` dans le journal.
 
-Un tag posé à la main reste contrôlé : sur `main` (ADR 0003) et égal à `v` + `VERSION`. JitPack construit à la première demande,
+Un tag posé à la main reste contrôlé : sur `main` (ADR 0003) et égal à `v` + `VERSION`. Un tag refusé par la CI est à supprimer : JitPack pourrait le construire. JitPack construit à la première demande,
 sans les tests. Une application qui épingle par sécurité utilise le **SHA court** de ce commit
 comme version (`com.github.pobsteta.terrain:terrain-style:<sha court>`), compte ses 7 jours
 depuis la première construction JitPack (après quoi l'artefact est immuable) et fige la somme
@@ -229,7 +229,8 @@ en tête** (`v2026.1.1`, jamais `v2026.01.1`), numéro de la version dans le moi
 mois). Même convention que `nemeton` (« Consignes de release pour ce projet » de son `CLAUDE.md`,
 https://github.com/pobsteta/nemeton). La CI (`scripts/verifier-tag.sh`, testé par `./gradlew test`)
 refuse un tag hors format, ou dont l'année et le mois ne sont ni ceux du commit taggé ni ceux du
-jour ; la release GitHub a des notes générées. **v0.7.1 est la
+jour ; la release GitHub reprend l'entrée de tête de `CHANGELOG.md`, suivie des notes générées
+par `publier`. **v0.7.1 est la
 dernière version 0.x** ; la suivante est **v2026.11.1** (2026.11.1 > 0.7.1 dans l'ordre de Gradle).
 Les tags `v0.x` restent servis par JitPack. *Note du 2026-11-20 :* la v0.8.0 annoncée pour la
 mission 030 n'a jamais été posée ; son contenu paraît dans la v2026.11.1.
